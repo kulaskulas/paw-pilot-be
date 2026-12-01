@@ -92,6 +92,11 @@ class AuthController extends Controller
         ], 200);
     }
 
+    public function forgotPassword(): JsonResponse
+    {
+        // Implementation for forgot password functionality
+    }
+
     public function user(Request $request): JsonResponse
     {
         return response()->json([

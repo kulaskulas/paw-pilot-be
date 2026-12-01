@@ -12,6 +12,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
+use Illuminate\Auth\Notifications\ResetPassword;
+
 #[Fillable(['name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
@@ -24,6 +26,17 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    protected static function boot()
+    {
+        parent::boot();
+
+        ResetPassword::createUrlUsing(function ($user, string $token) {
+            return config('app.frontend_url')
+                . '/reset-password?token=' . $token
+                . '&email=' . urlencode($user->email);
+        });
+    }
+
     protected function casts(): array
     {
         return [
