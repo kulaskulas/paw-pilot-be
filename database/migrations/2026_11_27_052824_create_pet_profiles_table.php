@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('pet_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade');
-            $table->string('name');
-            $table->string('species');
-            $table->string('breed')->nullable();
-            $table->string('gender')->nullable();
+            $table->string('name', 50);
+            $table->string('species', 20);
+            $table->string('breed', 50)->nullable();
+            $table->string('gender', 10)->nullable();
             $table->date('date_of_birth')->nullable();
 
             $table->index([

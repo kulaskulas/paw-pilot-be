@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\DBTransactionController;
 use App\Http\Controllers\Api\UserProfileController;
+use App\Http\Controllers\Api\PetProfileController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +23,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::prefix('user-profile')->group(function () {
         Route::post('/store', [UserProfileController::class, 'store']);
         Route::post('/update', [UserProfileController::class, 'update']);
+    });
+
+    Route::prefix('pet-profile')->group(function () {
+        Route::post('/store', [PetProfileController::class, 'store']);
     });
 
     Route::middleware('has.profile')->group(function (): void {
