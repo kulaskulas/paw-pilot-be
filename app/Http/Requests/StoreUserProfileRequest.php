@@ -24,10 +24,10 @@ class StoreUserProfileRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'first_name' => ['required', 'string', 'max:255', new NoHtml()],
-            'last_name' => ['required', 'string', 'max:255', new NoHtml()],
+            'first_name' => ['required', 'string', 'max:50', new NoHtml()],
+            'last_name' => ['required', 'string', 'max:50', new NoHtml()],
             'phone_number' => ['nullable', 'string', 'max:20', new NoHtml()],
-            'address' => ['nullable', 'string', 'max:500', new NoHtml()],
+            'address' => ['nullable', 'string', 'max:255', new NoHtml()],
         ];
     }
 }

@@ -14,10 +14,10 @@ return new class extends Migration
         Schema::create('user_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->onDelete('cascade');
-            $table->string('first_name');
-            $table->string('last_name');
-            $table->string('phone_number')->nullable();
-            $table->string('address')->nullable();
+            $table->string('first_name', 50);
+            $table->string('last_name', 50);
+            $table->string('phone_number', 20)->nullable();
+            $table->string('address', 255)->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
