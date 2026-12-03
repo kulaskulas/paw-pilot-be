@@ -20,6 +20,12 @@ class PetProfileService
             ->find($petId);
     }
 
+    public function getPalProfile(int $petId): ?PetProfile
+    {
+        return PetProfile::with('user:id,name')
+            ->find($petId);
+    }
+
     public function createPetProfile(array $data): PetProfile
     {
         // add DB::transaction here if needed

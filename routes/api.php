@@ -37,6 +37,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('/select', [PetProfileController::class, 'selectPet']);
 
             Route::get('/pal-suggestions', [PetProfileController::class, 'palSuggestions']);
+            Route::get('/pals/{id}', [PetProfileController::class, 'showPal'])->whereNumber('id');
         });
 
     });

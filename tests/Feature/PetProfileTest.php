@@ -196,4 +196,27 @@ class PetProfileTest extends TestCase
                 ]
             ]);
     }
+
+    public function test_user_can_view_pal_profile(): void
+    {
+        $otherUser = \App\Models\User::factory()->create(['name' => 'Maya Santos']);
+        $otherPet = \App\Models\PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Luna',
+            'species' => 'Dog',
+            'breed' => 'Siberian Husky',
+            'gender' => 'Female',
+            'date_of_birth' => '2021-06-22',
+            'is_selected' => true,
+        ]);
+
+        $this->authenticateUserWithProfile();
+
+        $response = $this->get('/api/pet-profile/pals/'.$otherPet->id);
+
+        $response->assertStatus(200)
+            ->assertJsonPath('pet.id', $otherPet->id)
+            ->assertJsonPath('pet.name', 'Luna')
+            ->assertJsonPath('pet.user.name', 'Maya Santos');
+    }
 }

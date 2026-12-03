@@ -74,4 +74,19 @@ class PetProfileController extends Controller
             'pals' => $pals,
         ]);
     }
+
+    public function showPal(int $id): JsonResponse
+    {
+        $pet = $this->petProfileService->getPalProfile($id);
+
+        if (! $pet) {
+            return response()->json([
+                'message' => 'Pal profile not found.',
+            ], 404);
+        }
+
+        return response()->json([
+            'pet' => $pet,
+        ]);
+    }
 }
