@@ -28,7 +28,7 @@ class StorePetProfileRequest extends FormRequest
             'species' => ['required', 'string','max:20', new NoHtml()],
             'breed' => ['nullable', 'string','max:50', new NoHtml()],
             'gender' => ['required', 'string','max:10', new NoHtml()],
-            'birthdate' => ['nullable', 'date'],
+            'date_of_birth' => ['nullable', 'date'],
         ];
     }
 }

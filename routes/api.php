@@ -25,14 +25,19 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/update', [UserProfileController::class, 'update']);
     });
 
-    Route::prefix('pet-profile')->group(function () {
-        Route::post('/store', [PetProfileController::class, 'store']);
-    });
+
 
     Route::middleware('has.profile')->group(function (): void {
         Route::get('/user', [AuthController::class, 'user']);
 
+        Route::prefix('pet-profile')->group(function () {
+            Route::get('/', [PetProfileController::class, 'index']);
+            Route::get('/{id}', [PetProfileController::class, 'show'])->whereNumber('id');
+            Route::post('/store', [PetProfileController::class, 'store']);
+            Route::post('/select', [PetProfileController::class, 'selectPet']);
 
+            Route::get('/pal-suggestions', [PetProfileController::class, 'palSuggestions']);
+        });
 
     });
 });

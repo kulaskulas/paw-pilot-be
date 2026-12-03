@@ -23,8 +23,7 @@ class PetProfileTest extends TestCase
 
     public function test_user_can_create_pet_profile(): void
     {
-        $auth = $this->authenticateUser();
-        $user = $auth['user'];
+        $this->authenticateUserWithProfile();
 
         $petprofile = $this->post('/api/pet-profile/store', [
             'name' => 'Choks',
@@ -38,6 +37,81 @@ class PetProfileTest extends TestCase
             ->assertExactJson([
                 'message' => 'Pet profile created successfully.',
             ]);
+    }
 
+    public function test_user_cannot_create_pet_profile_with_null_data(): void
+    {
+        $this->authenticateUserWithProfile();
+
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => '',
+            'species' => '',
+            'breed' => '',
+            'gender' => '',
+            'date_of_birth' => 'invalid-date',
+        ]);
+
+        $petprofile->assertUnprocessable() // code 422
+            ->assertJsonValidationErrors(['name', 'species', 'gender', 'date_of_birth']);
+    }
+
+    public function test_user_cannot_create_pet_profile_with_html_tags(): void
+    {
+        $this->authenticateUserWithProfile();
+
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => '<script>alert("XSS")</script>',
+            'species' => '<b>Dog</b>',
+            'breed' => '<i>Bulldog</i>',
+            'gender' => '<u>Male</u>',
+            'date_of_birth' => '2020-01-01',
+        ]);
+
+        $petprofile->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'species', 'breed', 'gender']);
+    }
+
+    public function test_user_cannot_create_pet_profile_with_long_data(): void
+    {
+        $this->authenticateUserWithProfile();
+
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => str_repeat('a', 51), // 51 characters
+            'species' => str_repeat('b', 21), // 21 characters
+            'breed' => str_repeat('c', 51), // 51 characters
+            'gender' => str_repeat('d', 11), // 11 characters
+            'date_of_birth' => '2020-01-01',
+        ]);
+
+        $petprofile->assertUnprocessable()
+            ->assertJsonValidationErrors(['name', 'species', 'breed', 'gender']);
+    }
+
+    public function test_user_cannot_create_pet_profile_without_authentication(): void
+    {
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => 'Choks',
+            'species' => 'Cat',
+            'breed' => 'Persian',
+            'gender' => 'Male',
+            'date_of_birth' => '2020-01-01',
+        ]);
+
+        $petprofile->assertUnauthorized();
+    }
+
+    public function test_user_cannot_create_pet_profile_without_profile(): void
+    {
+        $this->authenticateUser(); // Authenticate user without profile
+
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => 'Choks',
+            'species' => 'Cat',
+            'breed' => 'Persian',
+            'gender' => 'Male',
+            'date_of_birth' => '2020-01-01',
+        ]);
+
+        $petprofile->assertForbidden();
     }
 }

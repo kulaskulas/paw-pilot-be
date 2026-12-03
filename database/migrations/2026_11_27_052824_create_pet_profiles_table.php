@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('species', 20);
             $table->string('breed', 50)->nullable();
             $table->string('gender', 10)->nullable();
+            $table->boolean('is_selected')->default(true);
             $table->date('date_of_birth')->nullable();
 
             $table->index([
