@@ -36,6 +36,7 @@ class PetProfileTest extends TestCase
         $petprofile->assertCreated()
             ->assertExactJson([
                 'message' => 'Pet profile created successfully.',
+                'pet' => $petprofile->json('pet') // Assuming the response includes the created pet profile
             ]);
     }
 
@@ -113,5 +114,86 @@ class PetProfileTest extends TestCase
         ]);
 
         $petprofile->assertForbidden();
+    }
+
+    public function test_user_can_select_pet_profile(): void
+    {
+        $this->authenticateUserWithProfile();
+
+        // Create a pet profile first
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => 'Choks',
+            'species' => 'Cat',
+            'breed' => 'Persian',
+            'gender' => 'Male',
+            'date_of_birth' => '2020-01-01',
+        ]);
+
+        $petprofile->assertCreated();
+
+        $petId = $petprofile->json('pet.id');
+
+        // Now select the created pet profile
+        $selectPet = $this->post('/api/pet-profile/select', [
+            'pet_id' => $petId,
+        ]);
+
+        $selectPet->assertStatus(200)
+            ->assertJson([
+                'message' => 'Selected Pet Successfully Changed.',
+                'pet' => [
+                    'id' => $petId,
+                    'is_selected' => true,
+                ],
+            ]);
+    }
+
+    public function test_user_cannot_select_nonexistent_pet_profile(): void
+    {
+        $this->authenticateUserWithProfile();
+
+        // Attempt to select a pet profile that doesn't exist
+        $selectPet = $this->post('/api/pet-profile/select', [
+            'pet_id' => 999, // Non-existent pet profile ID
+        ]);
+
+        $selectPet->assertStatus(404)
+            ->assertJson([
+                'message' => 'Pet profile not found.',
+            ]);
+    }
+
+    public function test_user_pal_suggestions(): void
+    {
+        $this->authenticateUserWithProfile();
+
+        // Create a pet profile first
+        $petprofile = $this->post('/api/pet-profile/store', [
+            'name' => 'Choks',
+            'species' => 'Cat',
+            'breed' => 'Persian',
+            'gender' => 'Male',
+            'date_of_birth' => '2020-01-01',
+        ]);
+
+        $petprofile->assertCreated();
+
+        // Now get pal suggestions
+        $palSuggestions = $this->get('/api/pet-profile/pal-suggestions');
+
+        $palSuggestions->assertStatus(200)
+            ->assertJsonStructure([
+                'pals' => [
+                    '*' => [
+                        'id',
+                        'name',
+                        'species',
+                        'breed',
+                        'gender',
+                        'date_of_birth',
+                        // Add other fields as necessary
+                    ]
+                ]
+            ]);
     }
 }

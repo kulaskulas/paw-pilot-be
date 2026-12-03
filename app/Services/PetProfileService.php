@@ -65,6 +65,7 @@ class PetProfileService
         }
 
        return PetProfile::whereNot('user_id', $user->id)
+            ->inRandomOrder()
             ->where('species', $selectedPet->species)
             ->limit(10)->get();
     }
