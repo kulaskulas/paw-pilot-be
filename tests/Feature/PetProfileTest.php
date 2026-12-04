@@ -219,4 +219,57 @@ class PetProfileTest extends TestCase
             ->assertJsonPath('pet.name', 'Luna')
             ->assertJsonPath('pet.user.name', 'Maya Santos');
     }
+
+    public function test_pal_suggestions_excludes_already_accepted_pals(): void
+    {
+        $otherUser = \App\Models\User::factory()->create();
+        $acceptedPalPet = \App\Models\PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Luna',
+            'species' => 'Dog',
+            'gender' => 'Female',
+            'is_selected' => true,
+        ]);
+        $pendingPalPet = \App\Models\PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Rocky',
+            'species' => 'Dog',
+            'gender' => 'Male',
+            'is_selected' => false,
+        ]);
+        $suggestedPet = \App\Models\PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Max',
+            'species' => 'Dog',
+            'gender' => 'Male',
+            'is_selected' => false,
+        ]);
+
+        $auth = $this->authenticateUserWithProfile();
+        $myPet = \App\Models\PetProfile::create([
+            'user_id' => $auth['user']->id,
+            'name' => 'Buddy',
+            'species' => 'Dog',
+            'gender' => 'Male',
+            'is_selected' => true,
+        ]);
+
+        \App\Models\Pal::create([
+            'pet_profile_id' => $myPet->id,
+            'pal_pet_profile_id' => $acceptedPalPet->id,
+            'status' => 'accepted',
+        ]);
+
+        \App\Models\Pal::create([
+            'pet_profile_id' => $pendingPalPet->id,
+            'pal_pet_profile_id' => $myPet->id,
+            'status' => 'pending',
+        ]);
+
+        $response = $this->getJson('/api/pet-profile/pal-suggestions');
+
+        $response->assertOk()
+            ->assertJsonCount(1, 'pals')
+            ->assertJsonPath('pals.0.id', $suggestedPet->id);
+    }
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\DBTransactionController;
 use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\PetProfileController;
+use App\Http\Controllers\Api\Pet\PalController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +39,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
             Route::get('/pal-suggestions', [PetProfileController::class, 'palSuggestions']);
             Route::get('/pals/{id}', [PetProfileController::class, 'showPal'])->whereNumber('id');
+        });
+
+        // pals
+        Route::prefix('pals')->group(function () {
+            Route::get('/', [PalController::class, 'index']);
+            Route::post('/add-pal', [PalController::class, 'addPal']);
+            Route::post('/confirm-pal', [PalController::class, 'confirmPal']);
         });
 
     });

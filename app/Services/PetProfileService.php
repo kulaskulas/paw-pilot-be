@@ -3,7 +3,9 @@
 namespace App\Services;
 
 use App\Models\PetProfile;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PetProfileService
 {
@@ -57,22 +59,66 @@ class PetProfileService
         return $petProfile;
     }
 
-    public function palSuggestions(): Collection
+    public function palSuggestions(int $limit = 10): Collection
     {
         $user = auth()->user();
 
         $selectedPet = PetProfile::where('user_id', $user->id)
             ->where('is_selected', true)
             ->first();
-        // $userPets = $user->userPets;
 
         if (! $selectedPet) {
-            return new Collection(); // Return an empty collection if no selected pet
+            return new Collection();
         }
 
-       return PetProfile::whereNot('user_id', $user->id)
-            ->inRandomOrder()
+        $bounds = PetProfile::where('species', $selectedPet->species)
+            ->selectRaw('MIN(id) as min_id, MAX(id) as max_id')
+            ->first();
+
+        if (! $bounds || $bounds->min_id === null || $bounds->max_id === null) {
+            return new Collection();
+        }
+
+        $randomStartId = random_int((int) $bounds->min_id, (int) $bounds->max_id);
+
+        $baseQuery = fn (): Builder => PetProfile::query()
             ->where('species', $selectedPet->species)
-            ->limit(10)->get();
+            ->where('user_id', '!=', $user->id)
+            ->whereNotExists(function ($query) use ($selectedPet) {
+                $query->select(DB::raw(1))
+                    ->from('pals')
+                    ->where('pals.pet_profile_id', $selectedPet->id)
+                    ->whereColumn('pals.pal_pet_profile_id', 'pet_profiles.id')
+                    ->whereIn('pals.status', ['pending', 'accepted'])
+                    ->whereNull('pals.deleted_at');
+            })
+            ->whereNotExists(function ($query) use ($selectedPet) {
+                $query->select(DB::raw(1))
+                    ->from('pals')
+                    ->where('pals.pal_pet_profile_id', $selectedPet->id)
+                    ->whereColumn('pals.pet_profile_id', 'pet_profiles.id')
+                    ->whereIn('pals.status', ['pending', 'accepted'])
+                    ->whereNull('pals.deleted_at');
+            });
+
+        $results = $baseQuery()
+            ->where('id', '>=', $randomStartId)
+            ->orderBy('id')
+            ->limit($limit)
+            ->get();
+
+        $remaining = $limit - $results->count();
+
+        if ($remaining > 0) {
+            $wrapAround = $baseQuery()
+                ->where('id', '<', $randomStartId)
+                ->orderBy('id')
+                ->limit($remaining)
+                ->get();
+
+            $results = $results->concat($wrapAround);
+        }
+
+        return $results;
     }
 }
