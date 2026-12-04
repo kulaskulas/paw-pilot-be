@@ -2,49 +2,46 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Storage;
 use App\Models\PostMedia;
+use Illuminate\Support\Facades\Storage;
 
 class FileUploadService
 {
-    /**
-     * Create a new class instance.
-     */
-    public function __construct()
-    {
-        //
-    }
-
-    public function uploadFile($request)
+    public function uploadFile(array $request): void
     {
         $medias = $request['media'] ?? [];
         $postId = $request['post_id'] ?? null;
 
-        foreach ($medias as $file) {
+        foreach (array_values($medias) as $index => $file) {
             $mediaType = $this->getMediaType($file);
+
+            if ($mediaType === 'unknown') {
+                continue;
+            }
 
             $path = Storage::disk('public')->put(
                 'pet-posts',
                 $file
             );
 
-            $media = PostMedia::create([
+            PostMedia::create([
                 'post_id' => $postId,
                 'file_path' => $path,
                 'media_type' => $mediaType,
-                'sort_order' => 0,
+                'sort_order' => $index,
             ]);
         }
-        // $url = Storage::disk('public')->url($path);
     }
 
-    public function getMediaType($file)
+    public function getMediaType($file): string
     {
-        $mimeType = $file->getMimeType();
+        $mimeType = (string) $file->getMimeType();
 
         if (str_starts_with($mimeType, 'image/')) {
             return 'image';
-        } elseif (str_starts_with($mimeType, 'video/')) {
+        }
+
+        if (str_starts_with($mimeType, 'video/')) {
             return 'video';
         }
 
