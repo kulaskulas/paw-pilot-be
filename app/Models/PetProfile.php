@@ -15,8 +15,13 @@ class PetProfile extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function pals(): HasMany
+    public function sentPals(): HasMany
     {
         return $this->hasMany(Pal::class, 'pet_profile_id');
+    }
+
+    public function receivedPals(): HasMany
+    {
+        return $this->hasMany(Pal::class, 'pal_pet_profile_id');
     }
 }

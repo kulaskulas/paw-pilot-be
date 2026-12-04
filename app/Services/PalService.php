@@ -16,7 +16,7 @@ class PalService
         return $this->getSelectedPet()?->id;
     }
 
-    public function getMyPals(): Collection
+    public function getMyPals(?string $filter = null): Collection
     {
         $selectedPet = $this->getSelectedPet();
 
@@ -24,14 +24,30 @@ class PalService
             return new Collection();
         }
 
-        return Pal::with(['petProfile', 'palPetProfile'])
-            ->where(function ($query) use ($selectedPet) {
-                $query->where('pet_profile_id', $selectedPet->id)
-                    ->orWhere('pal_pet_profile_id', $selectedPet->id);
-            })
-            ->whereIn('status', ['pending', 'accepted'])
-            ->latest()
-            ->get();
+        $query = Pal::with(['petProfile', 'palPetProfile']);
+
+        match ($filter) {
+            'accepted' => $query
+                ->where('status', 'accepted')
+                ->where(function ($q) use ($selectedPet) {
+                    $q->where('pet_profile_id', $selectedPet->id)
+                        ->orWhere('pal_pet_profile_id', $selectedPet->id);
+                }),
+            'received' => $query
+                ->where('status', 'pending')
+                ->where('pal_pet_profile_id', $selectedPet->id),
+            'sent' => $query
+                ->where('status', 'pending')
+                ->where('pet_profile_id', $selectedPet->id),
+            default => $query
+                ->whereIn('status', ['pending', 'accepted'])
+                ->where(function ($q) use ($selectedPet) {
+                    $q->where('pet_profile_id', $selectedPet->id)
+                        ->orWhere('pal_pet_profile_id', $selectedPet->id);
+                }),
+        };
+
+        return $query->latest()->get();
     }
 
     public function addPal(int $palPetProfileId): Pal

@@ -14,9 +14,10 @@ class PalController extends Controller
 {
     public function __construct(private PalService $palService) {}
 
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        $myPals = $this->palService->getMyPals();
+        $filter = $request->query('filter');
+        $myPals = $this->palService->getMyPals(is_string($filter) ? $filter : null);
 
         return response()->json([
             'selected_pet_id' => $this->palService->getSelectedPetId(),

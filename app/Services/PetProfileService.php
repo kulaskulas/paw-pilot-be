@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Pal;
 use App\Models\PetProfile;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -18,14 +19,76 @@ class PetProfileService
 
     public function getUserPetProfile(int $petId): ?PetProfile
     {
-        return PetProfile::where('user_id', auth()->id())
+        $pet = PetProfile::where('user_id', auth()->id())
             ->find($petId);
+
+        if ($pet) {
+            $pet->setAttribute(
+                'accepted_pals_count',
+                Pal::where('status', 'accepted')
+                    ->where(function ($query) use ($pet) {
+                        $query->where('pet_profile_id', $pet->id)
+                            ->orWhere('pal_pet_profile_id', $pet->id);
+                    })
+                    ->count()
+            );
+        }
+
+        return $pet;
     }
 
     public function getPalProfile(int $petId): ?PetProfile
     {
-        return PetProfile::with('user:id,name')
+        $pet = PetProfile::with('user:id,name')
             ->find($petId);
+
+        if (! $pet) {
+            return null;
+        }
+
+        $pet->setAttribute(
+            'accepted_pals_count',
+            Pal::where('status', 'accepted')
+                ->where(function ($query) use ($pet) {
+                    $query->where('pet_profile_id', $pet->id)
+                        ->orWhere('pal_pet_profile_id', $pet->id);
+                })
+                ->count()
+        );
+
+        $selectedPet = PetProfile::where('user_id', auth()->id())
+            ->where('is_selected', true)
+            ->first();
+
+        $palStatus = 'none';
+
+        if ($selectedPet && $selectedPet->id !== $pet->id) {
+            $relation = Pal::whereIn('status', ['pending', 'accepted'])
+                ->where(function ($query) use ($selectedPet, $pet) {
+                    $query->where(function ($q) use ($selectedPet, $pet) {
+                        $q->where('pet_profile_id', $selectedPet->id)
+                            ->where('pal_pet_profile_id', $pet->id);
+                    })->orWhere(function ($q) use ($selectedPet, $pet) {
+                        $q->where('pet_profile_id', $pet->id)
+                            ->where('pal_pet_profile_id', $selectedPet->id);
+                    });
+                })
+                ->first();
+
+            if ($relation) {
+                if ($relation->status === 'accepted') {
+                    $palStatus = 'connected';
+                } elseif ($relation->pet_profile_id === $selectedPet->id) {
+                    $palStatus = 'requested';
+                } else {
+                    $palStatus = 'incoming';
+                }
+            }
+        }
+
+        $pet->setAttribute('pal_status', $palStatus);
+
+        return $pet;
     }
 
     public function createPetProfile(array $data): PetProfile

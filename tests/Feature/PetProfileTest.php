@@ -210,14 +210,28 @@ class PetProfileTest extends TestCase
             'is_selected' => true,
         ]);
 
-        $this->authenticateUserWithProfile();
+        $auth = $this->authenticateUserWithProfile();
+        $myPet = \App\Models\PetProfile::create([
+            'user_id' => $auth['user']->id,
+            'name' => 'Buddy',
+            'species' => 'Dog',
+            'gender' => 'Male',
+            'is_selected' => true,
+        ]);
+
+        \App\Models\Pal::create([
+            'pet_profile_id' => $myPet->id,
+            'pal_pet_profile_id' => $otherPet->id,
+            'status' => 'pending',
+        ]);
 
         $response = $this->get('/api/pet-profile/pals/'.$otherPet->id);
 
         $response->assertStatus(200)
             ->assertJsonPath('pet.id', $otherPet->id)
             ->assertJsonPath('pet.name', 'Luna')
-            ->assertJsonPath('pet.user.name', 'Maya Santos');
+            ->assertJsonPath('pet.user.name', 'Maya Santos')
+            ->assertJsonPath('pet.pal_status', 'requested');
     }
 
     public function test_pal_suggestions_excludes_already_accepted_pals(): void

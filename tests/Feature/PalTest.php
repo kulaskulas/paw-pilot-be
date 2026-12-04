@@ -81,16 +81,23 @@ class PalTest extends TestCase
     public function test_user_can_list_my_pals(): void
     {
         $otherUser = User::factory()->create();
-        $otherPet = PetProfile::create([
+        $acceptedPal = PetProfile::create([
             'user_id' => $otherUser->id,
             'name' => 'Luna',
             'species' => 'Dog',
             'gender' => 'Female',
             'is_selected' => true,
         ]);
+        $pendingPal = PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Max',
+            'species' => 'Dog',
+            'gender' => 'Male',
+            'is_selected' => false,
+        ]);
 
         $auth = $this->authenticateUserWithProfile();
-        PetProfile::create([
+        $myPet = PetProfile::create([
             'user_id' => $auth['user']->id,
             'name' => 'Buddy',
             'species' => 'Dog',
@@ -98,12 +105,31 @@ class PalTest extends TestCase
             'is_selected' => true,
         ]);
 
-        $this->postJson('/api/pals/add-pal', ['pal_id' => $otherPet->id])->assertCreated();
+        \App\Models\Pal::create([
+            'pet_profile_id' => $myPet->id,
+            'pal_pet_profile_id' => $acceptedPal->id,
+            'status' => 'accepted',
+        ]);
+        \App\Models\Pal::create([
+            'pet_profile_id' => $myPet->id,
+            'pal_pet_profile_id' => $pendingPal->id,
+            'status' => 'pending',
+        ]);
 
         $listResponse = $this->getJson('/api/pals');
         $listResponse->assertOk()
+            ->assertJsonCount(2, 'pals');
+
+        $acceptedOnly = $this->getJson('/api/pals?filter=accepted');
+        $acceptedOnly->assertOk()
             ->assertJsonCount(1, 'pals')
-            ->assertJsonPath('pals.0.pal_pet_profile_id', $otherPet->id)
+            ->assertJsonPath('pals.0.pal_pet_profile_id', $acceptedPal->id)
+            ->assertJsonPath('pals.0.status', 'accepted');
+
+        $sentOnly = $this->getJson('/api/pals?filter=sent');
+        $sentOnly->assertOk()
+            ->assertJsonCount(1, 'pals')
+            ->assertJsonPath('pals.0.pal_pet_profile_id', $pendingPal->id)
             ->assertJsonPath('pals.0.status', 'pending');
     }
 
@@ -148,5 +174,58 @@ class PalTest extends TestCase
             'pal_pet_profile_id' => $recipientPet->id,
             'status' => 'accepted',
         ]);
+    }
+
+    public function test_get_my_pals_only_returns_pals_of_currently_selected_pet(): void
+    {
+        $otherUser = User::factory()->create();
+        $palForSelectedPet = PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Luna',
+            'species' => 'Dog',
+            'gender' => 'Female',
+            'is_selected' => true,
+        ]);
+        $palForOtherPet = PetProfile::create([
+            'user_id' => $otherUser->id,
+            'name' => 'Mochi',
+            'species' => 'Cat',
+            'gender' => 'Female',
+            'is_selected' => false,
+        ]);
+
+        $auth = $this->authenticateUserWithProfile();
+        $selectedPet = PetProfile::create([
+            'user_id' => $auth['user']->id,
+            'name' => 'Buddy',
+            'species' => 'Dog',
+            'gender' => 'Male',
+            'is_selected' => true,
+        ]);
+        $unselectedPet = PetProfile::create([
+            'user_id' => $auth['user']->id,
+            'name' => 'Kiwi',
+            'species' => 'Cat',
+            'gender' => 'Male',
+            'is_selected' => false,
+        ]);
+
+        \App\Models\Pal::create([
+            'pet_profile_id' => $selectedPet->id,
+            'pal_pet_profile_id' => $palForSelectedPet->id,
+            'status' => 'accepted',
+        ]);
+        \App\Models\Pal::create([
+            'pet_profile_id' => $unselectedPet->id,
+            'pal_pet_profile_id' => $palForOtherPet->id,
+            'status' => 'accepted',
+        ]);
+
+        $response = $this->getJson('/api/pals');
+
+        $response->assertOk()
+            ->assertJsonPath('selected_pet_id', $selectedPet->id)
+            ->assertJsonCount(1, 'pals')
+            ->assertJsonPath('pals.0.pal_pet_profile_id', $palForSelectedPet->id);
     }
 }
