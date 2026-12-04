@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\UserProfileController;
 use App\Http\Controllers\Api\PetProfileController;
 use App\Http\Controllers\Api\Pet\PalController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
+use App\Http\Controllers\Api\Pet\PetPostController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/register', [AuthController::class, 'register']);
@@ -46,6 +47,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/', [PalController::class, 'index']);
             Route::post('/add-pal', [PalController::class, 'addPal']);
             Route::post('/confirm-pal', [PalController::class, 'confirmPal']);
+        });
+
+        // posts
+        Route::prefix('posts')->group(function () {
+            Route::get('/', [PetPostController::class, 'index']);
+            Route::post('/store', [PetPostController::class, 'store']);
+            Route::post('/{id}/react', [PetPostController::class, 'react'])->whereNumber('id');
+            Route::post('/{id}/comment', [PetPostController::class, 'comment'])->whereNumber('id');
         });
 
     });
